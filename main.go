@@ -180,8 +180,8 @@ func walkSizeParallel(root string, cfg *walkConfig, depth int) int64 {
 		}
 
 		if entry.IsDir() {
-			// Parallelize at shallow depths (depth < 3), sequential at deeper levels
-			if depth < 3 {
+			// Only parallelize at top level to avoid semaphore deadlock
+			if depth == 0 {
 				wg.Add(1)
 				go func(p string) {
 					defer wg.Done()
@@ -374,11 +374,14 @@ func main() {
 		}
 	}
 
+	var total int64
 	for _, it := range items {
 		kind := "F"
 		if it.IsDir {
 			kind = "D"
 		}
 		fmt.Printf("%*s  %s  %s\n", maxWidth, humanBytes(it.Size), kind, it.Name)
+		total += it.Size
 	}
+	fmt.Printf("%*s     %s\n", maxWidth, humanBytes(total), "TOTAL")
 }
